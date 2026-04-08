@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Window Builder</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --blue: #1a6fc4; --blue-light: #e8f0fb;
+    --green: #1a8a4a; --green-light: #e8f5ed;
+    --red: #c0392b; --red-light: #fdecea;
+    --orange: #b85c00; --orange-light: #fff3e8;
+    --border: #d0d0d0; --text: #1a1a1a; --muted: #666;
+    --radius: 12px; --tap: 54px;
+  }
+  html { font-size: 17px; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #efefef; color: var(--text); padding-bottom: 4rem; }
+  header { background: var(--blue); color: #fff; padding: 1.1rem 1rem 1rem; }
+  header h1 { font-size: 1.2rem; font-weight: 600; }
+  header p { font-size: 0.8rem; opacity: 0.8; margin-top: 2px; }
+  .section { background: #fff; border-radius: var(--radius); margin: 1rem; padding: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.07); }
+  .section-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 0.9rem; }
+  .field { margin-bottom: 0.9rem; }
+  .field:last-child { margin-bottom: 0; }
+  label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
+  input, select, textarea { width: 100%; min-height: var(--tap); font-size: 1rem; padding: 0 14px; border: 1.5px solid var(--border); border-radius: 10px; background: #fff; color: var(--text); appearance: none; -webkit-appearance: none; }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23666' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--blue); }
+  textarea { padding: 12px 14px; min-height: 70px; resize: none; line-height: 1.5; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .custom-input { display: none; margin-top: 8px; }
+  .custom-input.show { display: block; }
+  .leg-field { display: none; }
+  .leg-field.show { display: block; margin-top: 0.9rem; }
+  .win-card { background: #fff; border-radius: var(--radius); margin: 0 1rem 0.75rem; padding: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.07); border-left: 4px solid var(--blue); }
+  .win-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+  .win-label { font-size: 1rem; font-weight: 600; color: var(--blue); }
+  .del-btn { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--red); background: var(--red-light); color: var(--red); border-radius: 10px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+  .mic-btn { min-height: 44px; padding: 0 14px; border: 1.5px solid var(--blue); background: var(--blue-light); color: var(--blue); border-radius: 10px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+  .mic-btn.listening { background: #fdecea; border-color: var(--red); color: var(--red); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  .mic-heard { font-size: 0.78rem; color: var(--muted); margin-top: 6px; min-height: 18px; font-style: italic; }
+  .add-btn { display: block; width: calc(100% - 2rem); margin: 0 1rem 0.75rem; min-height: 58px; background: var(--blue-light); color: var(--blue); border: 2px dashed var(--blue); border-radius: var(--radius); font-size: 1.05rem; font-weight: 600; cursor: pointer; }
+  .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0.5rem 1rem 0; }
+  .save-btn { min-height: 56px; background: var(--green-light); color: var(--green); border: 1.5px solid var(--green); border-radius: var(--radius); font-size: 1rem; font-weight: 700; cursor: pointer; }
+  .load-btn { min-height: 56px; background: var(--orange-light); color: var(--orange); border: 1.5px solid var(--orange); border-radius: var(--radius); font-size: 1rem; font-weight: 700; cursor: pointer; }
+  .copy-btn { display: block; width: calc(100% - 2rem); margin: 0.75rem 1rem 0; min-height: 60px; background: var(--blue); color: #fff; border: none; border-radius: var(--radius); font-size: 1.1rem; font-weight: 700; cursor: pointer; }
+  .email-btn { display: block; width: calc(100% - 2rem); margin: 0.75rem 1rem 0; min-height: 56px; background: #fff8e8; color: #8a5a00; border: 1.5px solid #b87c00; border-radius: var(--radius); font-size: 1rem; font-weight: 700; cursor: pointer; }
+  .excel-btn { display: block; width: calc(100% - 2rem); margin: 0.75rem 1rem 0; min-height: 56px; background: #e8f5ed; color: #1a6b2f; border: 1.5px solid #1a6b2f; border-radius: var(--radius); font-size: 1rem; font-weight: 700; cursor: pointer; }
+  .export-btn { display: block; width: calc(100% - 2rem); margin: 0.75rem 1rem 0; min-height: 56px; background: #f0e8fb; color: #6a1fc4; border: 1.5px solid #6a1fc4; border-radius: var(--radius); font-size: 1rem; font-weight: 700; cursor: pointer; }
+  .clear-btn { display: block; width: calc(100% - 2rem); margin: 0.75rem 1rem 0; min-height: 56px; background: var(--red-light); color: var(--red); border: 1.5px solid var(--red); border-radius: var(--radius); font-size: 1rem; font-weight: 700; cursor: pointer; }
+  .copy-btn:active, .save-btn:active, .load-btn:active, .clear-btn:active, .del-btn:active { opacity: 0.8; transform: scale(0.98); }
+  .output-box { display: none; margin: 1rem; background: #fff; border: 1.5px solid var(--border); border-radius: var(--radius); padding: 1rem; font-family: monospace; font-size: 0.82rem; white-space: pre-wrap; line-height: 1.7; }
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; }
+  .overlay.show { display: flex; align-items: flex-end; }
+  .panel { background: #fff; border-radius: var(--radius) var(--radius) 0 0; width: 100%; max-height: 75vh; overflow-y: auto; padding: 1.25rem 1rem; }
+  .panel-title { font-size: 1rem; font-weight: 700; margin-bottom: 1rem; }
+  .saved-job { display: flex; justify-content: space-between; align-items: center; padding: 0.9rem 0; border-bottom: 1px solid var(--border); }
+  .saved-job:last-child { border-bottom: none; }
+  .saved-job-info { flex: 1; }
+  .saved-job-name { font-size: 0.95rem; font-weight: 600; }
+  .saved-job-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+  .saved-job-btns { display: flex; gap: 8px; margin-left: 10px; }
+  .load-job-btn { min-height: 44px; padding: 0 14px; background: var(--blue-light); color: var(--blue); border: 1.5px solid var(--blue); border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+  .del-job-btn { min-height: 44px; padding: 0 14px; background: var(--red-light); color: var(--red); border: 1.5px solid var(--red); border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+  .close-panel-btn { display: block; width: 100%; min-height: 52px; margin-top: 1rem; background: #efefef; color: var(--text); border: none; border-radius: var(--radius); font-size: 1rem; font-weight: 600; cursor: pointer; }
+  .no-jobs { text-align: center; color: var(--muted); padding: 2rem 0; font-size: 0.9rem; }
+  .toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); background: #1a1a1a; color: #fff; padding: 12px 24px; border-radius: 999px; font-size: 0.9rem; font-weight: 600; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 999; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+  .divider { height: 1px; background: var(--border); margin: 0.9rem 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Window Builder</h1>
+  <p>Fill in at appointment — Save, Copy, then Clear for next job</p>
+</header>
+
+<div class="section">
+  <div class="section-title">Job Info</div>
+  <div class="row2">
+    <div class="field"><label>Job #</label><input type="text" id="jobNum" placeholder="8787788" inputmode="numeric"></div>
+    <div class="field"><label>Date</label><input type="date" id="jobDate"></div>
+  </div>
+  <div class="field"><label>Customer Name</label><input type="text" id="custName" placeholder="Last, First" autocomplete="off"></div>
+  <div class="field"><label>Phone</label><input type="tel" id="custPhone" placeholder="(941) 555-0000"></div>
+  <div class="field"><label>Address</label><input type="text" id="custAddr" placeholder="123 Main St, Parrish FL" autocomplete="off"></div>
+  <div class="divider"></div>
+  <div class="row2">
+    <div class="field"><label>Frame Color</label>
+      <select id="frameColor">
+        <option value="">-- color --</option>
+        <option>White</option><option>Bronze</option><option>Almond</option><option>Black</option><option>Custom</option>
+      </select>
+    </div>
+    <div class="field"><label>Material</label>
+      <select id="frameMat">
+        <option value="">-- material --</option>
+        <option>Vinyl</option><option>Aluminum</option><option>Fiberglass</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div id="windowList"></div>
+
+<button class="add-btn" onclick="addWindow()">+ Add Window</button>
+
+<div class="action-row">
+  <button class="save-btn" onclick="saveJob()">Save Job</button>
+  <button class="load-btn" onclick="openPanel()">Load Job</button>
+</div>
+<button class="copy-btn" onclick="generateOutput()">Copy Summary for ClearQuote</button>
+<button class="email-btn" onclick="emailJob()">Email Job Summary</button>
+<button class="excel-btn" onclick="downloadCSV()">Download Excel / CSV</button>
+<button class="export-btn" onclick="exportJob()">Share / Export Job</button>
+<button class="clear-btn" onclick="clearAll()">Clear / New Job</button>
+<div class="output-box" id="output"></div>
+
+<div class="overlay" id="overlay" onclick="closePanelClick(event)">
+  <div class="panel" id="panel">
+    <div class="panel-title">Saved Jobs</div>
+    <div id="savedList"></div>
+    <button class="close-panel-btn" onclick="closeOverlay()">Close</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let winCount = 0;
+const widths  = [18.125, 25.5, 36, 47, 52.125, 60, 72, 73, 96, 109, 110, 120, 144];
+const heights = [25, 37, 49, 49.5, 62, 75, 79, 95];
+const rooms   = ['-- room --','Living Room','Dining Room','Kitchen','Main Bedroom','Bedroom 2','Bedroom 3','Bedroom 4','Main Bath','Bathroom 2','Bathroom 3','Office','Laundry','Garage','Lanai / Patio','Foyer / Entry','Hallway','Stairwell','Bonus Room','Nook','Other'];
+const legTypes = ['Eyebrow','Radius Top','Half Radius Single Hung','Picture Window','Single Hung with Half Circle'];
+
+function dimSelect(baseId, values, label) {
+  let opts = `<option value="">-- ${label} --</option>`;
+  values.forEach(v => { opts += `<option value="${v}">${v}"</option>`; });
+  opts += `<option value="custom">Custom...</option>`;
+  return `<select id="${baseId}-sel" onchange="toggleCustom('${baseId}')">${opts}</select><input class="custom-input" type="text" id="${baseId}-cust" placeholder='Enter ${label}"' inputmode="decimal">`;
+}
+
+function toggleCustom(baseId) {
+  const sel = document.getElementById(baseId+'-sel');
+  const inp = document.getElementById(baseId+'-cust');
+  if (sel.value==='custom') { inp.classList.add('show'); inp.focus(); }
+  else { inp.classList.remove('show'); inp.value=''; }
+}
+
+function getDim(baseId) {
+  const sel = document.getElementById(baseId+'-sel');
+  if (!sel) return '';
+  if (sel.value==='custom') { const inp=document.getElementById(baseId+'-cust'); return inp?inp.value.trim():''; }
+  return sel.value;
+}
+
+function setDim(baseId, val) {
+  if (val === null || val === undefined || val === '') return;
+  const sel = document.getElementById(baseId+'-sel');
+  const inp = document.getElementById(baseId+'-cust');
+  if (!sel) return;
+  const strVal = String(val);
+  const match = Array.from(sel.options).find(o => String(o.value)===strVal);
+  if (match) { sel.value=val; inp.classList.remove('show'); inp.value=''; }
+  else { sel.value='custom'; inp.classList.add('show'); inp.value=strVal; }
+}
+
+function toggleLeg(id) {
+  const type = document.getElementById('w'+id+'-type').value;
+  const leg  = document.getElementById('w'+id+'-leg');
+  const sl   = document.getElementById('w'+id+'-slconfig');
+  const sd   = document.getElementById('w'+id+'-sdconfig');
+  if (legTypes.includes(type)) leg.classList.add('show'); else { leg.classList.remove('show'); document.getElementById('w'+id+'-legval').value=''; }
+  if (type==='Slider')       sl.classList.add('show');  else { sl.classList.remove('show');  document.getElementById('w'+id+'-slval').value=''; }
+  if (type==='Sliding Door') {
+    sd.classList.add('show');
+    const sdm = document.getElementById('w'+id+'-sdmodel');
+    const sds = document.getElementById('w'+id+'-sdscreen');
+    if (sdm) sdm.classList.add('show');
+    if (sds) sds.classList.add('show');
+  } else {
+    sd.classList.remove('show'); document.getElementById('w'+id+'-sdval').value='';
+    const sdm = document.getElementById('w'+id+'-sdmodel');
+    const sds = document.getElementById('w'+id+'-sdscreen');
+    if (sdm) { sdm.classList.remove('show'); document.getElementById('w'+id+'-sdmodelval').value=''; }
+    if (sds) { sds.classList.remove('show'); document.getElementById('w'+id+'-sdscreenval').value=''; }
+  }
+}
+
+function roomOpts() { return rooms.map((r,i)=>`<option value="${i===0?'':r}">${r}</option>`).join(''); }
+
+function addWindow(data) {
+  winCount++;
+  const id = winCount;
+  const displayNum = document.querySelectorAll('.win-card').length + 1;
+  const div = document.createElement('div');
+  div.className='win-card'; div.id='win-'+id;
+  div.innerHTML=`
+    <div class="win-header"><span class="win-label">Window ${displayNum}</span><div style="display:flex;gap:8px;"><button class="mic-btn" id="w${id}-mic" onclick="startVoice(${id})">Measure</button><button class="del-btn" onclick="removeWin(${id})">Remove</button></div></div>
+    <div class="mic-heard" id="w${id}-heard"></div>
+    <div class="row3">
+      <div class="field"><label>Width</label>${dimSelect('w'+id+'-w',widths,'width')}</div>
+      <div class="field"><label>Height</label>${dimSelect('w'+id+'-h',heights,'height')}</div>
+      <div class="field"><label>Qty</label><input type="number" id="w${id}-qty" value="1" min="1" inputmode="numeric"></div>
+    </div>
+    <div class="field"><label>Room</label><select id="w${id}-room">${roomOpts()}</select></div>
+    <div class="field"><label>Type</label>
+      <select id="w${id}-type" onchange="toggleLeg(${id})">
+        <option value="">-- type --</option>
+        <option>Single Hung</option><option>Double Hung</option><option>Casement</option>
+        <option>Slider</option><option>Fixed</option><option>Picture</option><option>Awning</option>
+        <option>Eyebrow</option><option>Radius Top</option>
+        <option>Half Radius Single Hung</option><option>Single Hung with Half Circle</option><option>Picture Window</option>
+        <option>Impact Door (FD)</option><option>Sliding Door</option><option>Custom</option>
+      </select>
+    </div>
+    <div class="leg-field" id="w${id}-leg"><label>Leg Height</label><input type="number" id="w${id}-legval" placeholder='e.g. 24"' inputmode="decimal" step="0.125"></div>
+    <div class="leg-field" id="w${id}-slconfig"><label>Slider Configuration</label>
+      <select id="w${id}-slval"><option value="">-- config --</option><option>OX</option><option>XO</option><option>XOX</option><option>OXXO</option><option>XOOX</option></select>
+    </div>
+    <div class="leg-field" id="w${id}-sdconfig"><label>Door Configuration</label>
+      <select id="w${id}-sdval"><option value="">-- config --</option><option>OX</option><option>XO</option><option>XX</option><option>OXO</option><option>XXX</option><option>OXXO</option></select>
+    </div>
+    <div class="field"><label>Glass</label>
+      <select id="w${id}-glass"><option value="">-- glass --</option><option>Clear</option><option>OBS (Obscure)</option><option>Low-E</option><option>Tinted</option></select>
+    </div>
+    <div class="field">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+        <label style="margin-bottom:0;">Notes</label>
+        <button class="mic-btn" style="min-height:36px;width:36px;font-size:1rem;" onclick="startNoteVoice('w'+${id}+'-notes','w'+${id}+'-nheard')">🎤</button>
+      </div>
+      <textarea id="w${id}-notes" placeholder="HR, half circle, special instructions..."></textarea>
+      <div class="mic-heard" id="w${id}-nheard"></div>
+    </div>
+  `;
+  document.getElementById('windowList').appendChild(div);
+  autoSave();
+  if (data) {
+    setDim('w'+id+'-w', data.w); setDim('w'+id+'-h', data.h);
+    set('w'+id+'-qty',data.qty); set('w'+id+'-room',data.room);
+    set('w'+id+'-type',data.type); toggleLeg(id);
+    set('w'+id+'-legval',data.leg); set('w'+id+'-slval',data.slconf);
+    set('w'+id+'-sdval',data.sdconf); set('w'+id+'-sdmodelval',data.sdmodel); set('w'+id+'-sdscreenval',data.sdscreen); set('w'+id+'-glass',data.glass);
+    set('w'+id+'-notes',data.notes);
+  } else {
+    div.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+}
+
+function set(id,val) { const el=document.getElementById(id); if(el&&val!==undefined&&val!==null) el.value=val; }
+function removeWin(id) { const el=document.getElementById('win-'+id); if(el) el.remove(); }
+function g(id) { const el=document.getElementById(id); return el?el.value.trim():''; }
+
+function collectData() {
+  const wins=[];
+  for(let i=1;i<=winCount;i++) {
+    if(!document.getElementById('win-'+i)) continue;
+    wins.push({w:getDim('w'+i+'-w'),h:getDim('w'+i+'-h'),qty:g('w'+i+'-qty'),room:g('w'+i+'-room'),type:g('w'+i+'-type'),leg:g('w'+i+'-legval'),slconf:g('w'+i+'-slval'),sdconf:g('w'+i+'-sdval'),sdmodel:g('w'+i+'-sdmodelval'),sdscreen:g('w'+i+'-sdscreenval'),glass:g('w'+i+'-glass'),notes:g('w'+i+'-notes')});
+  }
+  return {jobNum:g('jobNum'),jobDate:g('jobDate'),custName:g('custName'),custPhone:g('custPhone'),custAddr:g('custAddr'),frameColor:g('frameColor'),frameMat:g('frameMat'),windows:wins,savedAt:new Date().toLocaleString()};
+}
+
+function saveJob() {
+  const data=collectData();
+  const key='job_'+(data.jobNum||Date.now());
+  localStorage.setItem(key,JSON.stringify(data));
+  showToast('Job saved!');
+}
+
+function getSaved() {
+  const jobs=[];
+  for(let i=0;i<localStorage.length;i++) {
+    const k=localStorage.key(i);
+    if(k&&k.startsWith('job_')) { try{jobs.push({key:k,data:JSON.parse(localStorage.getItem(k))});}catch(e){} }
+  }
+  return jobs.sort((a,b)=>a.data.savedAt<b.data.savedAt?1:-1);
+}
+
+function openPanel() {
+  const jobs=getSaved();
+  const list=document.getElementById('savedList');
+  if(jobs.length===0) { list.innerHTML='<div class="no-jobs">No saved jobs yet</div>'; }
+  else {
+    list.innerHTML=jobs.map(j=>`
+      <div class="saved-job">
+        <div class="saved-job-info">
+          <div class="saved-job-name">${j.data.custName||'No name'} &mdash; #${j.data.jobNum||'—'}</div>
+          <div class="saved-job-meta">${(j.data.windows||[]).length} window(s) &nbsp;&middot;&nbsp; ${j.data.savedAt}</div>
+        </div>
+        <div class="saved-job-btns">
+          <button class="load-job-btn" onclick="loadJob('${j.key}')">Load</button>
+          <button class="del-job-btn" onclick="deleteJob('${j.key}')">Del</button>
+        </div>
+      </div>`).join('');
+  }
+  document.getElementById('overlay').classList.add('show');
+}
+
+function loadJob(key) {
+  const raw=localStorage.getItem(key);
+  if(!raw) return;
+  const data=JSON.parse(raw);
+  resetForm();
+  set('jobNum',data.jobNum); set('jobDate',data.jobDate);
+  set('custName',data.custName); set('custPhone',data.custPhone);
+  set('custAddr',data.custAddr); set('frameColor',data.frameColor); set('frameMat',data.frameMat);
+  (data.windows||[]).forEach(w=>addWindow(w));
+  closeOverlay();
+  showToast('Job loaded!');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function deleteJob(key) {
+  if(!confirm('Delete this saved job?')) return;
+  localStorage.removeItem(key);
+  openPanel();
+}
+
+function closePanelClick(e) { if(e.target===document.getElementById('overlay')) closeOverlay(); }
+function closeOverlay() { document.getElementById('overlay').classList.remove('show'); }
+
+function clearAll() {
+  if(!confirm('Clear everything and start a new job?')) return;
+  resetForm();
+  showToast('Ready for new job');
+}
+
+function resetForm() {
+  ['jobNum','jobDate','custName','custPhone','custAddr','frameColor','frameMat'].forEach(id=>set(id,''));
+  document.getElementById('windowList').innerHTML='';
+  document.getElementById('output').style.display='none';
+  winCount=0;
+  addWindow();
+  document.getElementById('jobDate').valueAsDate=new Date();
+}
+
+function generateOutput() {
+  let out='=== ClearQuote Entry ===\n';
+  out+=`Job #:    ${g('jobNum')||'—'}\nDate:     ${g('jobDate')||'—'}\nCustomer: ${g('custName')||'—'}\nPhone:    ${g('custPhone')||'—'}\nAddress:  ${g('custAddr')||'—'}\nColor:    ${g('frameColor')||'—'}  |  Material: ${g('frameMat')||'—'}\n\n--- Windows ---\n`;
+  let count=0;
+  for(let i=1;i<=winCount;i++) {
+    if(!document.getElementById('win-'+i)) continue;
+    count++;
+    const w=getDim('w'+i+'-w'),h=getDim('w'+i+'-h'),qty=g('w'+i+'-qty')||'1';
+    const room=g('w'+i+'-room'),type=g('w'+i+'-type'),leg=g('w'+i+'-legval');
+    const slconf=g('w'+i+'-slval'),sdconf=g('w'+i+'-sdval'),glass=g('w'+i+'-glass'),notes=g('w'+i+'-notes');
+    out+=`\n#${count}  ${w?w+'"':'?'} W  x  ${h?h+'"':'?'} H`;
+    if(qty!=='1') out+=`  (qty: ${qty})`;
+    if(room)   out+=`\n    Room:       ${room}`;
+    if(type)   out+=`\n    Type:       ${type}`;
+    if(leg)    out+=`\n    Leg height: ${leg}"`;
+    if(slconf) out+=`\n    Config:     ${slconf}`;
+    if(sdconf) out+=`\n    Config:     ${sdconf}`;
+    if(glass)  out+=`\n    Glass:      ${glass}`;
+    if(notes)  out+=`\n    Notes:      ${notes}`;
+    out+='\n';
+  }
+  if(count===0) out+='\n(no windows entered)\n';
+  const box=document.getElementById('output');
+  box.style.display='block'; box.textContent=out;
+  if(navigator.clipboard) navigator.clipboard.writeText(out).then(()=>showToast('Copied!')).catch(()=>showToast('Copied!'));
+  else showToast('Done!');
+}
+
+function emailJob() {
+  const data = collectData();
+  const name = data.custName || 'Job';
+  const jobNum = data.jobNum ? ' #'+data.jobNum : '';
+  const subject = encodeURIComponent(`Window Builder — ${name}${jobNum}`);
+
+  let body = '=== Window Builder Summary ===\n';
+  body += `Job #:    ${data.jobNum||'—'}\n`;
+  body += `Date:     ${data.jobDate||'—'}\n`;
+  body += `Customer: ${data.custName||'—'}\n`;
+  body += `Phone:    ${data.custPhone||'—'}\n`;
+  body += `Address:  ${data.custAddr||'—'}\n`;
+  body += `Color:    ${data.frameColor||'—'}  |  Material: ${data.frameMat||'—'}\n`;
+  body += '\n--- Windows ---\n';
+  (data.windows||[]).forEach((w,i) => {
+    body += `\n#${i+1}  ${w.w?w.w+'"':'?'}  W  x  ${w.h?w.h+'"':'?'}  H`;
+    if(w.qty&&w.qty!=='1') body += `  (qty: ${w.qty})`;
+    if(w.room)   body += `\n    Room:       ${w.room}`;
+    if(w.type)   body += `\n    Type:       ${w.type}`;
+    if(w.leg)    body += `\n    Leg height: ${w.leg}"`;
+    if(w.slconf) body += `\n    Config:     ${w.slconf}`;
+    if(w.sdconf) body += `\n    Config:     ${w.sdconf}`;
+    if(w.glass)  body += `\n    Glass:      ${w.glass}`;
+    if(w.notes)  body += `\n    Notes:      ${w.notes}`;
+    body += '\n';
+  });
+
+  const mailto = `mailto:?subject=${subject}&body=${encodeURIComponent(body)}`;
+  window.location.href = mailto;
+}
+
+function downloadCSV() {
+  const data = collectData();
+  const headers = ['Window #','Width','Height','Qty','Room','Type','Leg Height','Config','Glass','Notes'];
+  const rows = (data.windows||[]).map((w,i) => [
+    i+1,
+    w.w ? w.w+'"' : '',
+    w.h ? w.h+'"' : '',
+    w.qty||1,
+    w.room||'',
+    w.type||'',
+    w.leg ? w.leg+'"' : '',
+    w.slconf||w.sdconf||'',
+    w.glass||'',
+    w.notes||''
+  ]);
+
+  const jobInfo = [
+    ['Job #', data.jobNum||''],
+    ['Date', data.jobDate||''],
+    ['Customer', data.custName||''],
+    ['Phone', data.custPhone||''],
+    ['Address', data.custAddr||''],
+    ['Color', data.frameColor||''],
+    ['Material', data.frameMat||''],
+    [],
+    headers,
+    ...rows
+  ];
+
+  const csv = jobInfo.map(row =>
+    row.map(cell => `"${String(cell).replace(/"/g,'""')}"`).join(',')
+  ).join('\n');
+
+  const name = (data.custName||'job').replace(/\s+/g,'_') || 'job';
+  const jobNum = data.jobNum ? '_'+data.jobNum : '';
+  const filename = 'WindowBuilder_' + name + jobNum + '.csv';
+  const safeFilename = filename.replace(/[^a-zA-Z0-9_.-]/g,'_');
+
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const file = new File([blob], safeFilename, {type:'text/csv'});
+  const isIphone = /iphone|ipad/i.test(navigator.userAgent);
+  if (isIphone && navigator.share && navigator.canShare && navigator.canShare({files:[file]})) {
+    navigator.share({files:[file], title: safeFilename})
+      .then(()=>showToast('CSV shared!'))
+      .catch(()=>triggerDownload(url, safeFilename));
+  } else {
+    triggerDownload(url, safeFilename);
+  }
+}
+
+function triggerDownload(url, filename) {
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+  showToast('CSV downloaded!');
+}
+
+function exportJob() {
+  const data = collectData();
+  let text = '=== Window Builder Export ===\n';
+  text += `Job #:    ${data.jobNum||'—'}\n`;
+  text += `Date:     ${data.jobDate||'—'}\n`;
+  text += `Customer: ${data.custName||'—'}\n`;
+  text += `Phone:    ${data.custPhone||'—'}\n`;
+  text += `Address:  ${data.custAddr||'—'}\n`;
+  text += `Color:    ${data.frameColor||'—'}  |  Material: ${data.frameMat||'—'}\n`;
+  text += '\n--- Windows ---\n';
+  (data.windows||[]).forEach((w,i) => {
+    text += `\n#${i+1}  ${w.w?w.w+'"':'?'} W  x  ${w.h?w.h+'"':'?'} H`;
+    if(w.qty&&w.qty!=='1') text += `  (qty: ${w.qty})`;
+    if(w.room)   text += `\n    Room:       ${w.room}`;
+    if(w.type)   text += `\n    Type:       ${w.type}`;
+    if(w.leg)    text += `\n    Leg height: ${w.leg}"`;
+    if(w.slconf) text += `\n    Config:     ${w.slconf}`;
+    if(w.sdconf) text += `\n    Config:     ${w.sdconf}`;
+    if(w.glass)  text += `\n    Glass:      ${w.glass}`;
+    if(w.notes)  text += `\n    Notes:      ${w.notes}`;
+    text += '\n';
+  });
+  const name = data.custName || 'Job';
+  const jobNum = data.jobNum || '';
+  const title = `Window Builder — ${name} ${jobNum}`.trim();
+  if (navigator.share) {
+    navigator.share({ title: title, text: text })
+      .then(() => showToast('Shared!'))
+      .catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+
+function fallbackCopy(text) {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => showToast('Copied — paste into email or text!'));
+  } else {
+    showToast('Copy the summary above and paste it');
+  }
+}
+
+function startVoice(id) {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    showToast('Voice not supported on this browser');
+    return;
+  }
+  const btn = document.getElementById('w'+id+'-mic');
+  const heard = document.getElementById('w'+id+'-heard');
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const rec = new SR();
+  rec.lang = 'en-US';
+  rec.interimResults = false;
+  rec.continuous = false;
+  rec.maxAlternatives = 1;
+
+  let stopped = false;
+  let silenceTimer = null;
+
+  btn.textContent = 'Listening...';
+  btn.classList.add('listening');
+  heard.textContent = 'Speak now...';
+  heard.style.color = 'var(--muted)';
+
+  // Auto stop after 6 seconds max
+  silenceTimer = setTimeout(() => {
+    if (!stopped) { stopped = true; rec.stop(); }
+  }, 6000);
+
+  rec.onresult = function(e) {
+    if (stopped) return;
+    stopped = true;
+    clearTimeout(silenceTimer);
+    const transcript = e.results[0][0].transcript;
+    heard.textContent = 'Heard: "' + transcript + '"';
+    rec.stop();
+    parseMeasurement(id, transcript.toLowerCase());
+  };
+
+  rec.onerror = function(e) {
+    if (stopped) return;
+    stopped = true;
+    clearTimeout(silenceTimer);
+    heard.textContent = e.error === 'no-speech' ? 'No speech — try again' : 'Could not hear — try again';
+    heard.style.color = 'var(--red)';
+    btn.textContent = 'Measure';
+    btn.classList.remove('listening');
+  };
+
+  rec.onend = function() {
+    clearTimeout(silenceTimer);
+    btn.textContent = 'Measure';
+    btn.classList.remove('listening');
+  };
+
+  rec.start();
+}
+
+function parseMeasurement(id, text) {
+  const t = text.toLowerCase().trim();
+
+  // Fraction lookup — spoken and written
+  const fracs = [
+    { words: ['and seven eighths','and 7/8','7/8'], val: 0.875 },
+    { words: ['and five eighths','and 5/8','5/8'], val: 0.625 },
+    { words: ['and three eighths','and 3/8','3/8'], val: 0.375 },
+    { words: ['and one eighth','and an eighth','and 1/8','1/8'], val: 0.125 },
+    { words: ['and three quarters','and three quarter','and 3/4','3/4'], val: 0.75 },
+    { words: ['and one quarter','and a quarter','and 1/4','1/4'], val: 0.25 },
+    { words: ['and a half','and one half','and 1/2','1/2'], val: 0.5 },
+    { words: ['seven eighths','7/8'], val: 0.875 },
+    { words: ['five eighths','5/8'], val: 0.625 },
+    { words: ['three eighths','3/8'], val: 0.375 },
+    { words: ['one eighth','an eighth','1/8'], val: 0.125 },
+    { words: ['three quarters','three quarter','3/4'], val: 0.75 },
+    { words: ['one quarter','a quarter','1/4'], val: 0.25 },
+    { words: ['a half','one half','1/2'], val: 0.5 },
+  ];
+
+  function stripFrac(str) {
+    let frac = 0;
+    let s = str;
+    for (const f of fracs) {
+      for (const w of f.words) {
+        if (s.includes(w)) { frac = f.val; s = s.replace(w, '').trim(); break; }
+      }
+      if (frac) break;
+    }
+    return { frac, clean: s };
+  }
+
+  function extractNum(str) {
+    if (!str) return null;
+    const { frac, clean } = stripFrac(str.trim());
+    const m = clean.match(/(\d+)/);
+    const whole = m ? parseInt(m[1]) : 0;
+    const result = whole + frac;
+    return result > 0 ? result : null;
+  }
+
+  let w = null, h = null;
+
+  // Split on "by" or "x"
+  const splitPat = t.split(/\s+(?:by|x|times)\s+/);
+  if (splitPat.length >= 2) {
+    w = extractNum(splitPat[0]);
+    h = extractNum(splitPat[1]);
+  } else {
+    // Try width/height keywords
+    const wm = t.match(/(?:width|wide)\s+(.+?)(?=\s+(?:height|tall|high)|$)/i);
+    const hm = t.match(/(?:height|tall|high)\s+(.+?)(?=\s+(?:width|wide)|$)/i);
+    if (wm) w = extractNum(wm[1]);
+    if (hm) h = extractNum(hm[1]);
+    if (!w && !h) {
+      // Just two numbers
+      const { frac: f1, clean: c1 } = stripFrac(t);
+      const nums = c1.match(/\d+/g);
+      if (nums && nums.length >= 2) { w = parseInt(nums[0]) + f1; h = parseInt(nums[1]); }
+      else if (nums && nums.length === 1) { w = parseInt(nums[0]) + f1; }
+    }
+  }
+
+  // Round to nearest 1/8
+  function roundEighth(n) { return Math.round(n * 8) / 8; }
+  if (w !== null) w = roundEighth(w);
+  if (h !== null) h = roundEighth(h);
+
+  if (w) setDim('w'+id+'-w', w);
+  if (h) setDim('w'+id+'-h', h);
+
+  const heard = document.getElementById('w'+id+'-heard');
+  if (w || h) {
+    heard.textContent += (w ? '  W: '+w+'"' : '') + (h ? '  H: '+h+'"' : '') + ' — verify dropdowns';
+    heard.style.color = 'var(--green)';
+  } else {
+    heard.textContent += ' — could not parse, enter manually';
+    heard.style.color = 'var(--red)';
+  }
+}
+
+
+function startNoteVoice(inputId, heardId) {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    showToast('Voice not supported on this browser'); return;
+  }
+  const heard = document.getElementById(heardId);
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const rec = new SR();
+  rec.lang = 'en-US';
+  rec.interimResults = false;
+  rec.continuous = false;
+  rec.maxAlternatives = 1;
+  let stopped = false;
+
+  if (heard) { heard.textContent = 'Listening... tap mic to stop'; heard.style.color = 'var(--muted)'; }
+
+  rec.onresult = function(e) {
+    if (stopped) return;
+    stopped = true;
+    const transcript = e.results[0][0].transcript;
+    rec.stop();
+    const el = document.getElementById(inputId);
+    if (el) {
+      el.value = el.value ? el.value + ' ' + transcript : transcript;
+    }
+    if (heard) { heard.textContent = '"' + transcript + '"'; heard.style.color = 'var(--green)'; }
+  };
+
+  rec.onerror = function() {
+    stopped = true;
+    if (heard) { heard.textContent = 'Could not hear — try again'; heard.style.color = 'var(--red)'; }
+  };
+
+  rec.onend = function() {
+    if (!stopped && heard) { heard.textContent = ''; }
+  };
+
+  rec.start();
+}
+
+function restoreJobData(data) {
+  if (!data) return;
+  set('jobNum', data.jobNum); set('jobDate', data.jobDate);
+  set('custName', data.custName); set('custPhone', data.custPhone);
+  set('custAddr', data.custAddr); set('frameColor', data.frameColor);
+  set('frameMat', data.frameMat);
+  document.getElementById('windowList').innerHTML = '';
+  winCount = 0;
+  (data.windows||[]).forEach(w => addWindow(w));
+}
+
+function autoSave() {
+  try {
+    const data = collectData();
+    localStorage.setItem('wb_autosave', JSON.stringify(data));
+  } catch(e) {}
+}
+
+function restoreAutosave() {
+  try {
+    const raw = localStorage.getItem('wb_autosave');
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    restoreJobData(data);
+  } catch(e) {}
+}
+
+function showToast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+document.getElementById('jobDate').valueAsDate=new Date();
+addWindow();
+</script>
+</body>
+</html>
